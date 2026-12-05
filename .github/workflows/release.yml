@@ -3,13 +3,12 @@ name: Release
 on:
   push:
     branches: [main]
-    # Only the code and the workflows that build it cut a new release.
+    # Only the code cuts a new release. A change to a workflow builds the
+    # same binary, so it doesn't: run this by hand if one needs a rebuild.
     paths:
       - src/**
       - Cargo.toml
       - Cargo.lock
-      - .github/workflows/release.yml
-      - .github/workflows/ci.yml
   workflow_dispatch:
 
 permissions:
