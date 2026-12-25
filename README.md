@@ -109,7 +109,8 @@ The binary is `target/release/tz-convert` on Linux and
 versions used by builds.
 
 CI checks formatting, Clippy and tests on Linux and Windows, and checks the
-lockfile against RustSec advisories. Successful pushes to `main` publish both
-archives and their checksums.
+lockfile against RustSec advisories. Pushes to `main` that change `src/`,
+`Cargo.toml` or `Cargo.lock` publish both archives and their checksums once
+those checks pass.
 
 Report bugs on the [Issues page](https://github.com/stackrot/tz-convert/issues).
