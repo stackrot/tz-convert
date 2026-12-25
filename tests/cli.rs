@@ -231,3 +231,49 @@ fn timezone_names_are_case_insensitive() {
     assert!(output.contains("| Asia/Tokyo "));
     assert!(output.contains("2026-07-15 20:00:00 JST"));
 }
+
+fn run_with_tz(tz: &str, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_tz-convert"))
+        .args(args)
+        .env("TZ", tz)
+        .stdin(Stdio::null())
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn rejects_an_invalid_tz_variable_when_local_is_used() {
+    for args in [
+        vec![],
+        vec!["--time", "2026-07-15 12:00"],
+        vec!["--from", "UTC", "--to", "local"],
+    ] {
+        let output = run_with_tz("Nope/Zone", &args);
+        assert!(!output.status.success(), "{args:?}");
+        assert!(output.stdout.is_empty());
+        let error = String::from_utf8(output.stderr).unwrap();
+        assert!(error.contains("'Nope/Zone' in the TZ"), "{error}");
+    }
+}
+
+#[test]
+fn ignores_an_invalid_tz_variable_when_local_is_not_used() {
+    for args in [vec!["--from", "UTC"], vec!["--list-timezones"]] {
+        assert!(run_with_tz("Nope/Zone", &args).status.success(), "{args:?}");
+    }
+}
+
+#[test]
+fn uses_a_valid_tz_variable_as_local() {
+    for (tz, offset) in [
+        ("Asia/Tokyo", "+09:00:00"),
+        ("EST5EDT,M3.2.0,M11.1.0", "-04:00:00"),
+        ("", "+00:00:00"),
+    ] {
+        let output = run_with_tz(tz, &["--time", "2026-07-15 12:00"]);
+        assert!(output.status.success(), "{tz}");
+        let text = String::from_utf8(output.stdout).unwrap();
+        let local = text.lines().find(|line| line.starts_with("| Local"));
+        assert!(local.unwrap().contains(offset), "{text}");
+    }
+}

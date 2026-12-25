@@ -66,10 +66,11 @@ Convert a time to every zone:
 tz-convert --time "2026-12-31 23:30" --from UTC --all
 ```
 
-`--from` defaults to `local`, which uses the system timezone. `local` can also be
-used as a destination. Timezone names are not case-sensitive. Output uses the
-spelling shown by `--list-timezones`. With no destinations, the output shows
-the source timezone and UTC. Omit `--time` to use the current instant.
+`--from` defaults to `local`, which uses the system timezone, or `TZ` if it is
+set. An invalid `TZ` is an error. `local` can also be used as a destination.
+Timezone names are not case-sensitive. Output uses the spelling shown by
+`--list-timezones`. With no destinations, the output shows the source timezone
+and UTC. Omit `--time` to use the current instant.
 
 Explicit command-line options never prompt. With no arguments and redirected
 input or output, the program prints local time and UTC and exits. Invalid input

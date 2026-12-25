@@ -1,6 +1,7 @@
 use jiff::Timestamp;
 use jiff::civil::DateTime;
 use jiff::tz::{self, TimeZone};
+use std::env;
 use std::fmt;
 use std::str::FromStr;
 
@@ -15,6 +16,21 @@ pub enum Zone {
 impl Zone {
     pub fn resolve(&self, time: DateTime) -> Result<Timestamp, String> {
         time::resolve(&self.timezone(), time)
+    }
+
+    /// Rejects an unusable `TZ`, which jiff would silently treat as UTC. With
+    /// no `TZ`, UTC is the right fallback for a system without a timezone.
+    pub fn check(&self) -> Result<(), String> {
+        if *self == Self::Local
+            && let Some(value) = env::var_os("TZ")
+            && TimeZone::try_system().is_err()
+        {
+            return Err(format!(
+                "Unknown timezone '{}' in the TZ environment variable.",
+                value.display()
+            ));
+        }
+        Ok(())
     }
 
     pub fn format(&self, time: Timestamp, format: &str) -> String {

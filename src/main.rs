@@ -69,6 +69,10 @@ fn run() -> Result<(), Box<dyn Error>> {
         return Ok(());
     }
 
+    for zone in std::iter::once(&args.from).chain(&args.to) {
+        zone.check()?;
+    }
+
     let time = match args.time {
         Some(time) => args.from.resolve(time)?,
         None => Timestamp::now(),
