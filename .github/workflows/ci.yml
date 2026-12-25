@@ -4,11 +4,12 @@ on:
   pull_request:
   workflow_call:
   # Release calls these checks for a change to the code. A push that
-  # changes only this file gets them here, and cuts no release.
+  # changes only this file or the tests gets them here, and cuts no release.
   push:
     branches: [main]
     paths:
       - .github/workflows/ci.yml
+      - tests/**
 
 permissions:
   contents: read
