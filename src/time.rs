@@ -3,8 +3,15 @@ use jiff::civil::DateTime;
 use jiff::tz::{AmbiguousOffset, TimeZone};
 
 pub fn parse(value: &str) -> Result<DateTime, String> {
-    DateTime::strptime("%Y-%m-%d %H:%M", value.trim())
-        .map_err(|_| "Invalid time. Please use YYYY-MM-DD HH:MM.".into())
+    let value = value.trim();
+    // %Y also takes signed and shorter years, so 26 would mean the year 0026.
+    let year = value.split('-').next().unwrap_or_default();
+    let four_digits = year.len() == 4 && year.bytes().all(|byte| byte.is_ascii_digit());
+
+    DateTime::strptime("%Y-%m-%d %H:%M", value)
+        .ok()
+        .filter(|_| four_digits)
+        .ok_or_else(|| "Invalid time. Please use YYYY-MM-DD HH:MM.".into())
 }
 
 pub fn resolve(timezone: &TimeZone, time: DateTime) -> Result<Timestamp, String> {
@@ -91,8 +98,15 @@ mod tests {
 
     #[test]
     fn validates_calendar_dates() {
-        for value in ["tomorrow", "2026-02-30 12:00", "2026-01-01 24:00"] {
-            assert!(super::parse(value).is_err());
+        for value in [
+            "tomorrow",
+            "2026-02-30 12:00",
+            "2026-01-01 24:00",
+            "26-07-15 12:00",
+            "-2026-07-15 12:00",
+            "+2026-07-15 12:00",
+        ] {
+            assert!(super::parse(value).is_err(), "{value}");
         }
         assert!(super::parse("2024-02-29 00:00").is_ok());
     }
