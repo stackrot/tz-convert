@@ -1,10 +1,12 @@
 use clap::Parser;
 use colored::Colorize;
+use dialoguer::console::Term;
 use dialoguer::{Confirm, FuzzySelect, Input, theme::ColorfulTheme};
 use jiff::{Timestamp, civil::DateTime, tz::TimeZone};
 use std::error::Error;
 use std::io::{self, IsTerminal, Write};
-use std::process::ExitCode;
+use std::process::{self, ExitCode};
+use std::sync::Once;
 
 mod table;
 mod time;
@@ -92,10 +94,37 @@ fn run() -> Result<(), Box<dyn Error>> {
         && io::stdout().is_terminal()
         && io::stderr().is_terminal()
     {
-        interactive()?;
+        ctrlc::set_handler(|| cancel())?;
+        interactive().inspect_err(|error| {
+            if interrupted(error.as_ref()) {
+                cancel();
+            }
+            let _ = Term::stderr().show_cursor();
+        })?;
     }
 
     Ok(())
+}
+
+/// dialoguer hides the cursor while it waits and doesn't restore it on Ctrl-C.
+/// The signal handler and the interrupted prompt can both get here, on
+/// different threads, so only the first one writes.
+fn cancel() -> ! {
+    static CANCELLED: Once = Once::new();
+    CANCELLED.call_once(|| {
+        let term = Term::stderr();
+        let _ = term.show_cursor();
+        let _ = term.write_line("");
+        process::exit(130);
+    });
+    unreachable!("the first caller exits the process");
+}
+
+fn interrupted(error: &(dyn Error + 'static)) -> bool {
+    matches!(
+        error.downcast_ref(),
+        Some(dialoguer::Error::IO(error)) if error.kind() == io::ErrorKind::Interrupted
+    )
 }
 
 fn display(

@@ -1,3 +1,5 @@
+#[cfg(target_os = "linux")]
+use std::io::{Read, Write};
 use std::process::{Command, Output, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -276,4 +278,36 @@ fn uses_a_valid_tz_variable_as_local() {
         let local = text.lines().find(|line| line.starts_with("| Local"));
         assert!(local.unwrap().contains(offset), "{text}");
     }
+}
+
+// script(1) gives the program the terminal its prompts need.
+#[cfg(target_os = "linux")]
+#[test]
+fn interrupting_a_prompt_restores_the_cursor() {
+    const HIDE_CURSOR: &str = "\x1b[?25l";
+    const SHOW_CURSOR: &str = "\x1b[?25h";
+
+    let mut child = Command::new("script")
+        .args(["-qec", "\"$TZ_CONVERT\"", "/dev/null"])
+        .env("TZ_CONVERT", env!("CARGO_BIN_EXE_tz-convert"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut input = child.stdin.take().unwrap();
+    let mut stdout = child.stdout.take().unwrap();
+
+    let mut output = String::new();
+    let mut byte = [0];
+    while !output.ends_with(HIDE_CURSOR) {
+        stdout.read_exact(&mut byte).unwrap();
+        output.push(byte[0].into());
+    }
+    input.write_all(b"\x03").unwrap();
+    output.clear();
+    stdout.read_to_string(&mut output).unwrap();
+
+    assert!(output.contains(SHOW_CURSOR), "{output:?}");
+    assert!(!output.contains("Error"), "{output:?}");
+    assert_eq!(child.wait().unwrap().code(), Some(130));
 }
