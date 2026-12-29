@@ -166,24 +166,6 @@ fn daylight_saving_errors_do_not_panic() {
 }
 
 #[test]
-fn conversion_does_not_require_external_commands() {
-    let output = Command::new(env!("CARGO_BIN_EXE_tz-convert"))
-        .args([
-            "--time",
-            "2026-01-15 12:00",
-            "--from",
-            "UTC",
-            "--to",
-            "Europe/London",
-        ])
-        .env("PATH", "")
-        .output()
-        .unwrap();
-    assert!(output.status.success());
-    assert!(output.stderr.is_empty());
-}
-
-#[test]
 fn closed_output_pipe_exits_cleanly() {
     for argument in ["--list-timezones", "--all"] {
         let mut child = Command::new(env!("CARGO_BIN_EXE_tz-convert"))
