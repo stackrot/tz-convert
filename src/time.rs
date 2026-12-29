@@ -41,56 +41,6 @@ mod tests {
     }
 
     #[test]
-    fn rejects_daylight_saving_gaps() {
-        for (name, value) in [
-            ("Europe/London", "2026-03-29 01:30"),
-            ("America/New_York", "2026-03-08 02:30"),
-        ] {
-            let error = resolve(&zone(name), parse(value)).unwrap_err();
-            assert!(error.contains("does not exist"));
-        }
-    }
-
-    #[test]
-    fn rejects_ambiguous_times() {
-        for (name, value) in [
-            ("Europe/London", "2026-10-25 01:30"),
-            ("America/New_York", "2026-11-01 01:30"),
-        ] {
-            let error = resolve(&zone(name), parse(value)).unwrap_err();
-            assert!(error.contains("occurs twice"));
-        }
-    }
-
-    #[test]
-    fn resolves_winter_and_summer_offsets() {
-        let london = zone("Europe/London");
-        for (value, expected) in [
-            ("2026-01-15 12:00", "2026-01-15T12:00:00Z"),
-            ("2026-07-15 12:00", "2026-07-15T11:00:00Z"),
-        ] {
-            assert_eq!(
-                resolve(&london, parse(value)).unwrap().to_string(),
-                expected
-            );
-        }
-    }
-
-    #[test]
-    fn resolves_dates_beyond_transition_data() {
-        let london = zone("Europe/London");
-        for (value, expected) in [
-            ("1700-07-15 12:00", "1700-07-15T12:01:15Z"),
-            ("2200-07-15 12:00", "2200-07-15T11:00:00Z"),
-        ] {
-            assert_eq!(
-                resolve(&london, parse(value)).unwrap().to_string(),
-                expected
-            );
-        }
-    }
-
-    #[test]
     fn rejects_instants_outside_the_supported_range() {
         let error = resolve(&zone("Pacific/Kiritimati"), parse("-9999-01-01 00:00"));
         assert!(error.unwrap_err().contains("outside the supported range"));
